@@ -42,9 +42,9 @@
     const s = Math.max(0, Math.round((Date.now() - t) / 1000));
     if (s < 5) return 'upravo';
     if (s < 60) return 'prije ' + s + ' s';
-    const m = Math.round(s / 60);
+    const m = Math.floor(s / 60);
     if (m < 60) return 'prije ' + m + ' min';
-    return 'prije ' + Math.round(m / 60) + ' h';
+    return 'prije ' + Math.floor(m / 60) + ' h';
   }
   Object.assign(SG, { clamp, isNum, fmt, hhmm, ago, HOUR, DAY });
 
@@ -107,6 +107,8 @@
       case 'ec': { const e = pick(flat, 'ec'); return isNum(e) ? (e > 20 ? e / 1000 : e) : undefined; }
       case 'vpd': { const t = pick(flat, 'temp'), h = pick(flat, 'rh'); return isNum(t) && isNum(h) ? svp(t) * (1 - clamp(h, 0, 100) / 100) : undefined; }
       case 'dew': { const t = pick(flat, 'temp'), h = pick(flat, 'rh'); if (!isNum(t) || !isNum(h) || h <= 0) return undefined; const g = Math.log(h / 100) + 17.62 * t / (243.12 + t); return 243.12 * g / (17.62 - g); }
+      /* Postoci ne mogu izaći iz 0–100, čak ni kad nekalibrisan senzor pošalje sirovu vrijednost (npr. 155). */
+      case 'soil': case 'rh': { const v = pick(flat, m); return isNum(v) ? clamp(v, 0, 100) : undefined; }
       case 'batPct': { const p = pick(flat, 'batPct'); if (isNum(p)) return clamp(p, 0, 100); const v = pick(flat, 'batV'); return isNum(v) ? socFromV(v) : undefined; }
       default: return pick(flat, m);
     }
@@ -169,8 +171,10 @@
     pushSample(now);
     emit('sensors');
   }
-  function gotSettings(o) {
+  let realSet = null;   // zadnje postavke iz prave baze, da ih gašenje dema ne obriše
+  function gotSettings(o, demo) {
     S.set = Object.assign({}, S.set, o && typeof o === 'object' ? o : {});
+    if (!demo) realSet = Object.assign({}, S.set);
     S.setLoaded = true;
     emit('settings');
   }
@@ -182,7 +186,10 @@
     const mods = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js')]);
     const app = mods[0].initializeApp(CFG.firebase), f = mods[1], db = f.getDatabase(app);
     sdk = { db, ref: f.ref, set: f.set };
-    f.onValue(f.ref(db, 'senzori'), snap => { stopRest(); gotSensors(snap.val(), 'sdk'); }, err => { S.error = err && (err.code || err.message); startRest(); });
+    f.onValue(f.ref(db, 'senzori'), snap => { stopRest(); gotSensors(snap.val(), 'sdk'); }, err => {
+      /* SDK je odbijen (npr. pravila baze): prebaci se na REST čak i ako je SDK ranije radio. */
+      S.error = err && (err.code || err.message); if (S.transport === 'sdk') S.transport = null; sdk = null; startRest();
+    });
     f.onValue(f.ref(db, 'postavke'), snap => gotSettings(snap.val()), () => { });
     f.onValue(f.ref(db, '.info/connected'), snap => {
       if (S.transport !== 'sdk') return;
@@ -248,11 +255,11 @@
     S.hist = [];
     for (let t = now - DAY; t < now - 60e3; t += 5 * 60e3) { S.flat = flatten(Demo.at(t)); const d = {}; for (const m of HIST_METRICS) { const v = metric(S.flat, m); if (isNum(v)) d[m] = +v.toFixed(2); } S.hist.push({ t, d }); }
     S.flat = keep;
-    if (!S.setLoaded) gotSettings({ automatsko_zalijevanje: true, otvaranje_prozora: false });
+    if (!S.setLoaded) gotSettings({ automatsko_zalijevanje: true, otvaranje_prozora: false }, true);
     const tick = () => gotSensors(Demo.at(Date.now()), 'demo');
     tick(); clearInterval(demoTimer); demoTimer = setInterval(tick, 3000);
   }
-  function stopDemo() { clearInterval(demoTimer); demoTimer = 0; S.hist = loadHist(); lastSig = null; S.changed = 0; S.setLoaded = false; S.set = {}; }
+  function stopDemo() { clearInterval(demoTimer); demoTimer = 0; S.hist = loadHist(); lastSig = null; S.changed = 0; S.set = realSet ? Object.assign({}, realSet) : {}; S.setLoaded = !!realSet; }
 
   /* ===== Upis: jedina dva ključa koja i aplikacija upisuje ===== */
   SG.setSetting = async function (key, value) {
@@ -277,18 +284,23 @@
   SG.isDay = () => { const h = new Date().getHours(); return h >= 8 && h < 17; };
   SG.health = function () {
     const tv = SG.val('temp'), sv = SG.val('soil'), lv = SG.val('light');
-    const has = isNum(tv) || isNum(sv) || isNum(lv), t = tv || 0, s = sv || 0, l = lv || 0;
+    const has = isNum(tv) || isNum(sv) || isNum(lv), t = tv, s = sv, l = lv;
+    const NONE = ['Senzor ne šalje podatke', 'off'];
     let sc = 100, msgs = [], w, tp, lt;
-    if (s < T.soilCrit) { w = ['Kritično: zalij odmah', 'crit']; sc -= 30; msgs.push('Zemlja je vrlo suha. Zalij odmah.'); }
+    /* Senzor koji ne šalje ne smije oboriti ocjenu kao da je izmjerio nulu. */
+    if (!isNum(s)) w = NONE;
+    else if (s < T.soilCrit) { w = ['Kritično: zalij odmah', 'crit']; sc -= 30; msgs.push('Zemlja je vrlo suha. Zalij odmah.'); }
     else if (s < T.soilLow) { w = ['Nisko: preporučeno zalijevanje', 'warn']; sc -= 15; msgs.push('Vlažnost zemlje je niska. Preporučeno zalijevanje.'); }
     else if (s > T.soilHigh) { w = ['Visoko: previše vode', 'warn']; sc -= 10; msgs.push('Zemlja je previše vlažna. Smanji zalijevanje.'); }
     else w = ['Dovoljno vlage', 'good'];
-    if (t < T.tCold) { tp = ['Prehladno za većinu biljaka', 'crit']; sc -= 25; msgs.push('Temperatura je preniska.'); }
+    if (!isNum(t)) tp = NONE;
+    else if (t < T.tCold) { tp = ['Prehladno za većinu biljaka', 'crit']; sc -= 25; msgs.push('Temperatura je preniska.'); }
     else if (t < T.tCool) { tp = ['Ispod optimalnog', 'warn']; sc -= 10; }
     else if (t > T.tHot) { tp = ['Prevruće: rizik toplotnog stresa', 'crit']; sc -= 25; msgs.push('Temperatura je opasno visoka.'); }
     else if (t > T.tWarm) { tp = ['Iznad optimalnog', 'warn']; sc -= 10; }
     else tp = ['Optimalno', 'good'];
-    if (l < T.lVLow) { lt = ['Nedovoljno svjetla', 'crit']; sc -= 20; msgs.push('Nivo svjetla je prenizak.'); }
+    if (!isNum(l)) lt = NONE;
+    else if (l < T.lVLow) { lt = ['Nedovoljno svjetla', 'crit']; sc -= 20; msgs.push('Nivo svjetla je prenizak.'); }
     else if (l < T.lLow) { lt = ['Slabo svjetlo', 'warn']; sc -= 10; }
     else if (l > T.lHigh) { lt = ['Prejako svjetlo: moguće ožegotine', 'warn']; sc -= 15; }
     else if (l > T.lOk) lt = ['Jako, ali prihvatljivo', 'good'];

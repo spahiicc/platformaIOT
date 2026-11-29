@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SmartGreenhouse</title>
 <meta name="description" content="Pametni plastenik uživo: temperatura, vlažnost zemlje i zraka, svjetlost i upravljanje prozorima i zalijevanjem.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#06100b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Cpath d='M7 25c0-10 6.500-16.500 19-18 0 11.500-5 19-15 19-1.600 0-3-.4-4-1zm0 0c3-6.500 7.500-10.500 13-13' fill='none' stroke='%2330d158' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -101,10 +101,16 @@
     </div>
   </section>
 
+  <!-- Traka s vrijednostima uživo (isti podaci kao ispod, samo kao dekoracija) -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track"><div class="ticker-run"></div></div>
+  </div>
+
   <!-- ===== Očitanja ===== -->
   <section class="sec sec-paper" id="ocitanja">
     <div class="wrap">
       <div class="sec-head">
+        <p class="eyebrow"><span>01</span>Očitanja</p>
         <h2>Šta plastenik mjeri u ovom trenutku.</h2>
         <p>Traka ispod broja pokazuje gdje je vrijednost u odnosu na optimalni raspon.</p>
       </div>
@@ -127,6 +133,7 @@
         </div>
       </div>
       <div class="health-body">
+        <p class="eyebrow"><span>02</span>Zdravlje</p>
         <h2>Zdravlje biljke, na osnovu očitanja.</h2>
         <p class="health-status"><span class="chip" id="healthChip" data-level="off">Čeka podatke</span></p>
         <p class="health-msg" id="healthMsg">Ocjena se računa čim stignu očitanja.</p>
@@ -140,6 +147,7 @@
   <section class="sec sec-paper" id="kretanje">
     <div class="wrap">
       <div class="sec-head">
+        <p class="eyebrow"><span>03</span>Kretanje</p>
         <h2>Kako se vrijednosti kreću.</h2>
         <p>Baza čuva samo trenutno stanje, pa se graf puni dok je stranica otvorena i pamti zadnja 24 sata u ovom browseru.</p>
       </div>
@@ -171,6 +179,7 @@
   <section class="sec sec-black" id="energija">
     <div class="wrap">
       <div class="sec-head">
+        <p class="eyebrow"><span>04</span>Energija</p>
         <h2>Energija i zemljište.</h2>
         <p>Solarni panel, baterija i minerali u zemlji. Podaci se osvježavaju kad kontroler pošalje nove vrijednosti u bazu.</p>
       </div>
@@ -182,12 +191,13 @@
   <section class="sec sec-paper" id="sistem">
     <div class="wrap">
       <div class="sec-head">
+        <p class="eyebrow"><span>05</span>Sistem</p>
         <h2>Od senzora do ekrana.</h2>
         <p>Stranica i Android aplikacija čitaju istu bazu, pa uvijek prikazuju isto stanje.</p>
       </div>
       <div class="system">
         <ol class="flow">
-          <li><b>Senzori mjere</b><span>Temperatura, vlažnost zraka, vlažnost zemlje, svjetlost u plasteniku, potrošnju energije i skladištenje energije,minerale u zemlji.</span></li>
+          <li><b>Senzori mjere</b><span>Temperatura, vlažnost zraka, vlažnost zemlje, svjetlost u plasteniku, potrošnju energije i skladištenje energije, minerale u zemlji.</span></li>
           <li><b>Kontroler šalje u bazu</b><span>Vrijednosti se upisuju u Realtime Database, u čvor <code>senzori</code>.</span></li>
           <li><b>Stranica sluša promjene</b><span>Svaka promjena u bazi stiže ovdje bez osvježavanja i odmah pomjera brojeve, graf i 3D model.</span></li>
           <li><b>Prekidači vraćaju naredbu</b><span>Zalijevanje i prozori se upisuju u čvor <code>postavke</code>, odakle ih kontroler čita i izvršava.</span></li>

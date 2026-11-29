@@ -174,7 +174,7 @@
     const P = PARTS[openId], html = P.live();
     if (html !== liveHtml) { liveHtml = html; $('#partLive').innerHTML = html; }
     partAct.hidden = !P.set;
-    if (P.set) { partAct.textContent = P.act[S.set[P.set] === true ? 0 : 1]; partAct.disabled = !usable(); }
+    if (P.set) { partAct.textContent = P.act[S.set[P.set] === true ? 0 : 1]; partAct.disabled = !usable() || !!pending[P.set]; }
   }
   /* Na širokom ekranu kartica stoji desno pa se model pomjera ulijevo; na telefonu je kartica dolje pa se model diže. */
   function shift() {
@@ -205,10 +205,16 @@
   $('#partClose').addEventListener('click', () => { closePart(); $('#twin').focus({ preventScroll: true }); });
   $('#partPrev').addEventListener('click', () => step(-1));
   $('#partNext').addEventListener('click', () => step(1));
-  partAct.addEventListener('click', () => {
-    const key = PARTS[openId] && PARTS[openId].set; if (!key) return;
-    SG.setSetting(key, S.set[key] !== true).catch(() => toast('Promjena nije sačuvana. Baza je odbila upis ili veza trenutno nije dostupna.'));
-  });
+  /* Jedan upis po ključu u isto vrijeme: brzi dupli klik ne smije poslati dvije suprotne naredbe. */
+  const pending = {};
+  function toggle(key) {
+    if (!key || pending[key] || !usable()) return;
+    pending[key] = true; render();
+    SG.setSetting(key, S.set[key] !== true)
+      .catch(() => toast('Promjena nije sačuvana. Baza je odbila upis ili veza trenutno nije dostupna.'))
+      .finally(() => { pending[key] = false; render(); });
+  }
+  partAct.addEventListener('click', () => toggle(PARTS[openId] && PARTS[openId].set));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openId) { closePart(); $('#twin').focus({ preventScroll: true }); } });
   window.addEventListener('resize', () => { if (openId && twin) { const sh = shift(); twin.focus(openId, sh[0], sh[1]); } });
   /* Kartica na telefonu stoji uz dno ekrana, pa se zatvara kad model izađe iz vidnog polja. */
@@ -216,16 +222,14 @@
 
   /* ===== Prekidači ===== */
   const switches = $$('.switch');
-  switches.forEach(sw => sw.addEventListener('click', () => {
-    const key = sw.dataset.key, next = S.set[key] !== true;
-    SG.setSetting(key, next).catch(() => toast('Promjena nije sačuvana. Baza je odbila upis ili veza trenutno nije dostupna.'));
-  }));
+  switches.forEach(sw => sw.addEventListener('click', () => toggle(sw.dataset.key)));
   function renderSwitches() {
     const online = S.mode === 'live' || S.mode === 'demo';
     for (const sw of switches) {
       const key = sw.dataset.key, on = S.set[key] === true, label = $('[data-state]', sw);
       sw.setAttribute('aria-checked', String(on));
-      sw.disabled = !usable();
+      sw.disabled = !usable() || !!pending[key];
+      sw.setAttribute('aria-busy', String(!!pending[key]));
       label.textContent = !S.setLoaded ? 'Čeka podatke' : !online ? 'Veza prekinuta' : SW_TEXT[key][on ? 0 : 1] + (CFG.allowControl ? '' : ', samo prikaz');
     }
   }
@@ -295,7 +299,7 @@
 
   /* ===== Graf: jedna serija, jedna osa, optimalni raspon kao pozadina ===== */
   const chart = { m: 'temp', h: 1, hover: -1, pts: [], x: null, y: null };
-  const COLORS = { temp: '#f56300', soil: '#0071e3', rh: '#0a9aa8', light: '#c98a00' };
+  const COLORS = { temp: '#ff9f0a', soil: '#3b9bff', rh: '#40c8e0', light: '#ffd60a' };
   const cv = $('#chart'), plot = $('#chartPlot'), tip = $('#chartTip');
   const FONT = getComputedStyle(document.body).fontFamily;
   function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * p; }
@@ -306,6 +310,7 @@
     const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     const M = MET[chart.m], col = COLORS[chart.m], now = Date.now(), t0 = now - chart.h * HOUR, pts = SG.series(chart.m, t0);
     chart.pts = pts;
+    if (chart.hoverT != null) { chart.hover = -1; for (let i = 0; i < pts.length; i++) if (pts[i][0] === chart.hoverT) { chart.hover = i; break; } }
     const cur = SG.val(chart.m);
     $('#chartNow').textContent = isNum(cur) ? fmt(cur, M.d) + ' ' + M.unit : '—';
     $('#chartEmpty').hidden = pts.length >= 2;
@@ -323,8 +328,8 @@
 
     /* optimalni raspon */
     const by1 = Y(Math.min(hi, M.band[1])), by0 = Y(Math.max(lo, M.band[0]));
-    ctx.fillStyle = 'rgba(31,138,59,.075)'; ctx.fillRect(L, by1, pw, by0 - by1);
-    ctx.font = '500 11px ' + FONT; ctx.fillStyle = '#1f8a3b'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(48,209,88,.08)'; ctx.fillRect(L, by1, pw, by0 - by1);
+    ctx.font = '600 11px ' + FONT; ctx.fillStyle = '#30d158'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
     if (by0 - by1 > 18) ctx.fillText('optimalno', L + pw - 6, by1 + 5);
 
     /* mreža i osa */
@@ -332,8 +337,8 @@
     ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
       const y = Math.round(Y(v)) + 0.5;
-      ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
-      ctx.fillStyle = '#6e6e73'; ctx.fillText(fmt(v, dec), L - 8, y);
+      ctx.strokeStyle = 'rgba(190,255,210,.08)'; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      ctx.fillStyle = '#8fa597'; ctx.fillText(fmt(v, dec), L - 8, y);
     }
     ctx.textBaseline = 'alphabetic';
     const nx = w < 520 ? 3 : 5;
@@ -353,16 +358,17 @@
       ctx.beginPath(); s.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))));
       ctx.lineTo(X(s[s.length - 1][0]), Tp + ph); ctx.lineTo(X(s[0][0]), Tp + ph); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
       ctx.beginPath(); s.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))));
-      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 14;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
     }
-    const dot = (p, r) => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r + 2, 0, 6.3); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r, 0, 6.3); ctx.fillStyle = col; ctx.fill(); };
+    const dot = (p, r) => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r + 2, 0, 6.3); ctx.fillStyle = '#0b1a12'; ctx.fill(); ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r, 0, 6.3); ctx.fillStyle = col; ctx.fill(); };
     dot(pts[pts.length - 1], 4);
 
     /* presjek pod pokazivačem */
     const hp = pts[chart.hover];
     if (hp) {
       const x = Math.round(X(hp[0])) + 0.5;
-      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, Tp); ctx.lineTo(x, Tp + ph); ctx.stroke();
+      ctx.strokeStyle = 'rgba(190,255,210,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, Tp); ctx.lineTo(x, Tp + ph); ctx.stroke();
       dot(hp, 4.5);
       tip.innerHTML = '<b>' + fmt(hp[1], M.d) + ' ' + M.unit + '</b>' + hhmm(hp[0]);
       tip.hidden = false;
@@ -374,13 +380,13 @@
     if (!chart.x || !chart.pts.length) return;
     const r = cv.getBoundingClientRect(), mx = e.clientX - r.left; let best = -1, bd = Infinity;
     chart.pts.forEach((p, i) => { const d = Math.abs(chart.x(p[0]) - mx); if (d < bd) { bd = d; best = i; } });
-    if (best !== chart.hover) { chart.hover = best; drawChart(); }
+    if (best !== chart.hover) { chart.hover = best; chart.hoverT = best >= 0 ? chart.pts[best][0] : null; drawChart(); }
   }
   cv.addEventListener('pointermove', hoverAt); cv.addEventListener('pointerdown', hoverAt);
-  cv.addEventListener('pointerleave', () => { chart.hover = -1; drawChart(); });
+  cv.addEventListener('pointerleave', () => { chart.hover = -1; chart.hoverT = null; drawChart(); });
   function seg(id, attr, apply) {
     const btns = $$('#' + id + ' button');
-    btns.forEach(b => b.addEventListener('click', () => { btns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); apply(b.dataset[attr]); chart.hover = -1; drawChart(); }));
+    btns.forEach(b => b.addEventListener('click', () => { btns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); apply(b.dataset[attr]); chart.hover = -1; chart.hoverT = null; drawChart(); }));
   }
   seg('chartMetric', 'm', v => { chart.m = v; });
   seg('chartRange', 'h', v => { chart.h = +v; });
@@ -471,6 +477,29 @@
     });
   }
 
+  /* ===== Traka s vrijednostima uživo ispod hedera ===== */
+  const tickerEls = $$('.ticker-run');
+  function renderTicker() {
+    if (!tickerEls.length) return;
+    const st = h => '<i data-level="' + h[1] + '"></i>';
+    const items = ORDER.map(m => { const v = SG.val(m); return '<span class="tk"><b>' + SHORT[m] + '</b>' + (isNum(v) ? fmt(v, MET[m].d) + ' ' + MET[m].unit : '—') + st(SG.status(m)) + '</span>'; });
+    const vpd = SG.val('vpd'); items.push('<span class="tk"><b>VPD</b>' + (isNum(vpd) ? fmt(vpd, 2) + ' kPa' : '—') + st(SG.status('vpd')) + '</span>');
+    const h = SG.health(); items.push('<span class="tk"><b>Zdravlje</b>' + (h.has ? h.score + ' / 100' : '—') + st(h.has ? [0, h.level] : [0, 'off']) + '</span>');
+    items.push('<span class="tk"><b>Veza</b>' + MODE[S.mode] + '</span>');
+    const html = items.join('');
+    tickerEls.forEach(el => { if (el._h !== html) { el._h = html; el.innerHTML = html + html; } });
+  }
+
+  /* ===== Sekcije se pojavljuju pri skrolanju (samo ako browser to podržava i korisnik ne traži manje pokreta) ===== */
+  if (!reduce && window.IntersectionObserver) {
+    const els = $$('.sec-head, .tile, .derived-item, .health-ring, .health-body, .chart-card, .b, .flow li, .system-side > *');
+    els.forEach(el => el.classList.add('reveal'));
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach((el, i) => { el.style.setProperty('--d', (i % 4) * 70 + 'ms'); io.observe(el); });
+    /* Sigurnosna mreža: ako observer iz bilo kojeg razloga ne javi, ništa ne smije ostati nevidljivo. */
+    setTimeout(() => els.forEach(el => { const r = el.getBoundingClientRect(); if (r.top < innerHeight) el.classList.add('is-in'); }), 2500);
+  }
+
   /* ===== Glavno osvježavanje ===== */
   function render() {
     const h = SG.health();
@@ -485,6 +514,7 @@
     const vpd = SG.val('vpd'), vs = SG.status('vpd');
     setNum($('#vpdVal'), vpd, 2); setChip($('#vpdChip'), isNum(vpd) ? vs[0] : waiting(), vs[1]);
     setNum($('#dewVal'), SG.val('dew'), 1);
+    renderTicker();
     renderHealth(h); renderEnergy(); renderSwitches(); renderStatus(); renderPart(); drawChart();
     if (twin) twin.update({
       windows: S.set.otvaranje_prozora === true, watering: S.set.automatsko_zalijevanje === true,

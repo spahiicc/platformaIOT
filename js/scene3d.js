@@ -528,6 +528,9 @@
     }
     if (window.IntersectionObserver) new IntersectionObserver(es => { visible = es[0].isIntersecting; run(visible && !document.hidden); }, { threshold: 0.02 }).observe(stage);
     document.addEventListener('visibilitychange', () => run(visible && !document.hidden));
+    /* Ako grafička kartica izgubi WebGL kontekst (npr. telefon u pozadini), pauziraj i nastavi kad se vrati. */
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); run(false); }, false);
+    canvas.addEventListener('webglcontextrestored', () => run(visible && !document.hidden), false);
     run(true);
     stage.classList.add('has-3d');
 
