@@ -299,7 +299,7 @@
 
   /* ===== Graf: jedna serija, jedna osa, optimalni raspon kao pozadina ===== */
   const chart = { m: 'temp', h: 1, hover: -1, pts: [], x: null, y: null };
-  const COLORS = { temp: '#ff9f0a', soil: '#3b9bff', rh: '#40c8e0', light: '#ffd60a' };
+  const COLORS = { temp: '#f56300', soil: '#0071e3', rh: '#0a9aa8', light: '#c98a00' };
   const cv = $('#chart'), plot = $('#chartPlot'), tip = $('#chartTip');
   const FONT = getComputedStyle(document.body).fontFamily;
   function niceStep(span, n) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * p; }
@@ -328,8 +328,8 @@
 
     /* optimalni raspon */
     const by1 = Y(Math.min(hi, M.band[1])), by0 = Y(Math.max(lo, M.band[0]));
-    ctx.fillStyle = 'rgba(48,209,88,.08)'; ctx.fillRect(L, by1, pw, by0 - by1);
-    ctx.font = '600 11px ' + FONT; ctx.fillStyle = '#30d158'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(31,138,59,.075)'; ctx.fillRect(L, by1, pw, by0 - by1);
+    ctx.font = '500 11px ' + FONT; ctx.fillStyle = '#1f8a3b'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
     if (by0 - by1 > 18) ctx.fillText('optimalno', L + pw - 6, by1 + 5);
 
     /* mreža i osa */
@@ -337,8 +337,8 @@
     ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
       const y = Math.round(Y(v)) + 0.5;
-      ctx.strokeStyle = 'rgba(190,255,210,.08)'; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
-      ctx.fillStyle = '#8fa597'; ctx.fillText(fmt(v, dec), L - 8, y);
+      ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+      ctx.fillStyle = '#6e6e73'; ctx.fillText(fmt(v, dec), L - 8, y);
     }
     ctx.textBaseline = 'alphabetic';
     const nx = w < 520 ? 3 : 5;
@@ -358,17 +358,16 @@
       ctx.beginPath(); s.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))));
       ctx.lineTo(X(s[s.length - 1][0]), Tp + ph); ctx.lineTo(X(s[0][0]), Tp + ph); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
       ctx.beginPath(); s.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))));
-      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 14;
-      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
     }
-    const dot = (p, r) => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r + 2, 0, 6.3); ctx.fillStyle = '#0b1a12'; ctx.fill(); ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r, 0, 6.3); ctx.fillStyle = col; ctx.fill(); };
+    const dot = (p, r) => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r + 2, 0, 6.3); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r, 0, 6.3); ctx.fillStyle = col; ctx.fill(); };
     dot(pts[pts.length - 1], 4);
 
     /* presjek pod pokazivačem */
     const hp = pts[chart.hover];
     if (hp) {
       const x = Math.round(X(hp[0])) + 0.5;
-      ctx.strokeStyle = 'rgba(190,255,210,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, Tp); ctx.lineTo(x, Tp + ph); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, Tp); ctx.lineTo(x, Tp + ph); ctx.stroke();
       dot(hp, 4.5);
       tip.innerHTML = '<b>' + fmt(hp[1], M.d) + ' ' + M.unit + '</b>' + hhmm(hp[0]);
       tip.hidden = false;
