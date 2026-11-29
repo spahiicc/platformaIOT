@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartGreenhouse</title>
+<meta name="description" content="Pametni plastenik uživo: temperatura, vlažnost zemlje i zraka, svjetlost i upravljanje prozorima i zalijevanjem.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Cpath d='M7 25c0-10 6.500-16.500 19-18 0 11.500-5 19-15 19-1.600 0-3-.4-4-1zm0 0c3-6.500 7.500-10.500 13-13' fill='none' stroke='%2330d158' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="SmartGreenhouse, početak stranice">
+      <span class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14 0 9-4 15-12 15-1.200 0-2.200-.4-3-1zM5 19c2.500-5 6-8 10-10"/></svg></span>
+      <span class="brand-txt">Smart<b>Greenhouse</b></span>
+    </a>
+    <nav class="nav-links" aria-label="Sekcije stranice">
+      <a href="#ocitanja" title="Očitanja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l3.500-3.500"/><path d="M3.500 17a9 9 0 1 1 17 0"/><circle cx="12" cy="14" r="1.300"/></svg><span>Očitanja</span></a>
+      <a href="#zdravlje" title="Zdravlje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 12.600 12 20l-7.500-7.400A4.800 4.800 0 0 1 12 6.300a4.800 4.800 0 0 1 7.500 6.300z"/><path d="M3.500 12h4l1.500-2.500 2.500 5 1.500-2.500h3"/></svg><span>Zdravlje</span></a>
+      <a href="#kretanje" title="Kretanje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-7"/><path d="M15 7h5v5"/></svg><span>Kretanje</span></a>
+      <a href="#energija" title="Energija"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.500 4.500 13.500H12l-1 8 8.500-11H12l1-8z"/></svg><span>Energija</span></a>
+      <a href="#sistem" title="Sistem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.500"/><rect x="9.500" y="9.500" width="5" height="5" rx="1"/><path d="M9.500 2.500V6M14.500 2.500V6M9.500 18v3.500M14.500 18v3.500M2.500 9.500H6M2.500 14.500H6M18 9.500h3.500M18 14.500h3.500"/></svg><span>Sistem</span></a>
+    </nav>
+    <div class="status" id="status" data-mode="connecting" role="status" aria-live="polite">
+      <i aria-hidden="true"></i><span id="statusText">Povezivanje</span><small id="statusDetail"></small>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!--  Hero 3D model koji prati bazu  -->
+  <section class="hero" id="top">
+    <div class="wrap hero-copy">
+      <p class="hero-name">SmartGreenhouse</p>
+      <h1>Cijeli plastenik<br>Realtime</h1>
+      <p class="hero-sub">Temperatura, vlaga, zemlja i svjetlost se očitavaju sa senzora u stvarnom vremenu. Prozore i zalijevanje podešavaš odavde.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#ocitanja">Pogledaj očitanja</a>
+        <a class="link" href="#sistem">Kako sistem radi <span aria-hidden="true">›</span></a>
+      </div>
+    </div>
+    <script>
+    
+    (function () {
+      var h = document.querySelector('.hero h1'); if (!h) return;
+      var lines = h.innerHTML.split(/<br\s*\/?>/i).map(function (t) { return t.trim(); }), n = 0;
+      h.setAttribute('aria-label', lines.join(' '));
+      h.innerHTML = lines.map(function (line) {
+        return '<span class="h-line" aria-hidden="true">' + line.split(' ').map(function (w) {
+          return '<span class="h-word">' + Array.from(w).map(function (c) { return '<span class="h-ch" style="--i:' + (n++) + '">' + c + '</span>'; }).join('') + '</span>';
+        }).join(' ') + '</span>';
+      }).join('');
+      h.classList.add('is-split');
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(function () { h.classList.add('is-ready'); }, still ? 0 : 150 + n * 38 + 1000);
+    })();
+    </script>
+
+    <div class="stage" id="stage">
+      <canvas id="twin" tabindex="0" aria-label="3D model plastenika s jednovodnim krovom. Povuci ili koristi strelice lijevo i desno da ga okreneš. Dugmad na modelu otvaraju detalje o svakom dijelu."></canvas>
+      <div class="hs-layer" id="hsLayer"></div>
+      <aside class="part" id="part" role="dialog" aria-labelledby="partName" hidden>
+        <div class="part-top">
+          <p class="part-kind" id="partKind"></p>
+          <button class="part-x" type="button" id="partClose" aria-label="Zatvori detalje i vrati cijeli plastenik">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>
+          </button>
+        </div>
+        <h2 class="part-name" id="partName" tabindex="-1"></h2>
+        <p class="part-desc" id="partDesc"></p>
+        <div class="part-live" id="partLive"></div>
+        <button class="btn btn-small part-act" type="button" id="partAct" hidden></button>
+        <dl class="part-specs" id="partSpecs"></dl>
+        <div class="part-nav">
+          <button type="button" id="partPrev" aria-label="Prethodni dio"><svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg></button>
+          <span id="partCount"></span>
+          <button type="button" id="partNext" aria-label="Sljedeći dio"><svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></button>
+        </div>
+      </aside>
+      <p class="stage-fallback">3D prikaz nije dostupan u ovom browseru. Očitanja ispod rade normalno.</p>
+    </div>
+
+    <div class="wrap">
+      <div class="strip" id="strip" role="group" aria-label="Dijelovi plastenika"></div>
+      <div class="dock" id="dock">
+        <button class="switch" type="button" role="switch" aria-checked="false" id="swWater" data-key="automatsko_zalijevanje" disabled>
+          <span class="switch-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500c3 3.600 6 6.600 6 10a6 6 0 1 1-12 0c0-3.400 3-6.400 6-10z"/></svg></span>
+          <span class="switch-text"><b>Automatsko zalijevanje</b><small data-state>Čeka podatke</small></span>
+          <span class="switch-track" aria-hidden="true"><i></i></span>
+        </button>
+        <button class="switch" type="button" role="switch" aria-checked="false" id="swWindow" data-key="otvaranje_prozora" disabled>
+          <span class="switch-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5zM12 4v16M5 12h14"/></svg></span>
+          <span class="switch-text"><b>Otvaranje krova</b><small data-state>Čeka podatke</small></span>
+          <span class="switch-track" aria-hidden="true"><i></i></span>
+        </button>
+      </div>
+      <p class="stage-hint" id="stageHint">Klikni na Raspberry Pi, senzor ili drugi dio da mu priđeš i vidiš detalje. Povuci model da ga okreneš.</p>
+    </div>
+  </section>
+
+  <!-- ===== Očitanja ===== -->
+  <section class="sec sec-paper" id="ocitanja">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Šta plastenik mjeri u ovom trenutku.</h2>
+        <p>Traka ispod broja pokazuje gdje je vrijednost u odnosu na optimalni raspon.</p>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <div class="derived" id="derived"></div>
+    </div>
+  </section>
+
+  <!-- ===== Zdravlje biljke ===== -->
+  <section class="sec sec-white" id="zdravlje">
+    <div class="wrap health">
+      <div class="health-ring" id="healthRing" data-level="off">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-track" cx="100" cy="100" r="88"/>
+          <circle class="ring-value" id="ringValue" cx="100" cy="100" r="88" transform="rotate(-90 100 100)"/>
+        </svg>
+        <div class="ring-center">
+          <span class="ring-score" id="healthScore">—</span>
+          <span class="ring-of">od 100</span>
+        </div>
+      </div>
+      <div class="health-body">
+        <h2>Zdravlje biljke, na osnovu očitanja.</h2>
+        <p class="health-status"><span class="chip" id="healthChip" data-level="off">Čeka podatke</span></p>
+        <p class="health-msg" id="healthMsg">Ocjena se računa čim stignu očitanja.</p>
+        <ul class="health-rows" id="healthRows"></ul>
+        <p class="fine">Ocjena kreće od 100 i gubi bodove za suhu ili prezasićenu zemlju, temperaturu izvan raspona i slabo ili prejako svjetlo. Pragovi su isti kao u aplikaciji ASD Garden.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Kretanje ===== -->
+  <section class="sec sec-paper" id="kretanje">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Kako se vrijednosti kreću.</h2>
+        <p>Baza čuva samo trenutno stanje, pa se graf puni dok je stranica otvorena i pamti zadnja 24 sata u ovom browseru.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-top">
+          <div class="seg" id="chartMetric" role="group" aria-label="Senzor">
+            <button type="button" data-m="temp" aria-pressed="true">Temperatura</button>
+            <button type="button" data-m="soil" aria-pressed="false">Zemlja</button>
+            <button type="button" data-m="rh" aria-pressed="false">Zrak</button>
+            <button type="button" data-m="light" aria-pressed="false">Svjetlost</button>
+          </div>
+          <div class="seg" id="chartRange" role="group" aria-label="Period">
+            <button type="button" data-h="1" aria-pressed="true">1 h</button>
+            <button type="button" data-h="6" aria-pressed="false">6 h</button>
+            <button type="button" data-h="24" aria-pressed="false">24 h</button>
+          </div>
+        </div>
+        <div class="chart-read"><span class="chart-now" id="chartNow">—</span><span class="chart-meta" id="chartMeta"></span></div>
+        <div class="chart-plot" id="chartPlot">
+          <canvas id="chart" role="img" aria-label="Graf kretanja vrijednosti"></canvas>
+          <div class="chart-tip" id="chartTip" hidden></div>
+          <p class="chart-empty" id="chartEmpty" hidden>Graf se puni čim stignu nova očitanja.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Energija i zemljište ===== -->
+  <section class="sec sec-black" id="energija">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Energija i zemljište.</h2>
+        <p>Solarni panel, baterija i minerali u zemlji. Podaci se osvježavaju kad kontroler pošalje nove vrijednosti u bazu.</p>
+      </div>
+      <div class="bento" id="bento"></div>
+    </div>
+  </section>
+
+  <!-- ===== Sistem ===== -->
+  <section class="sec sec-paper" id="sistem">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Od senzora do ekrana.</h2>
+        <p>Stranica i Android aplikacija čitaju istu bazu, pa uvijek prikazuju isto stanje.</p>
+      </div>
+      <div class="system">
+        <ol class="flow">
+          <li><b>Senzori mjere</b><span>Temperatura, vlažnost zraka, vlažnost zemlje, svjetlost u plasteniku, potrošnju energije i skladištenje energije,minerale u zemlji.</span></li>
+          <li><b>Kontroler šalje u bazu</b><span>Vrijednosti se upisuju u Realtime Database, u čvor <code>senzori</code>.</span></li>
+          <li><b>Stranica sluša promjene</b><span>Svaka promjena u bazi stiže ovdje bez osvježavanja i odmah pomjera brojeve, graf i 3D model.</span></li>
+          <li><b>Prekidači vraćaju naredbu</b><span>Zalijevanje i prozori se upisuju u čvor <code>postavke</code>, odakle ih kontroler čita i izvršava.</span></li>
+        </ol>
+        <div class="system-side">
+          <div class="cam" id="cam">
+            <img id="camImg" alt="Slika s kamere u plasteniku" hidden>
+            <div class="cam-idle" id="camIdle">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.500h10a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 15V9A1.500 1.500 0 0 1 4 7.500zM15.500 11l5-3v8l-5-3"/></svg>
+              <p id="camText">Kamera šalje sliku unutar lokalne mreže plastenika.</p>
+              <button class="btn btn-small" type="button" id="camBtn">Uključi kameru</button>
+            </div>
+          </div>
+          <dl class="keys" id="keys">
+            <div><dt>Baza</dt><dd id="keyDb">smartmonitor-7b800</dd></div>
+            <div><dt>Veza</dt><dd id="keyTransport">—</dd></div>
+            <div><dt>Zadnje čitanje</dt><dd id="keyLast">—</dd></div>
+            <div><dt>Zadnja promjena</dt><dd id="keyChanged">—</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap"><div class="foot-in">
+    <p>SmartGreenhouse je web prikaz pametnog plastenika uz aplikaciju ASD Garden 2.0.</p>
+    <p>Dizajnirali i razvili - Team SmartGreenhouse.</p>
+  </div></div>
+</footer>
+
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scene3d.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
