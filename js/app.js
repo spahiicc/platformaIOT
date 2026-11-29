@@ -499,6 +499,21 @@
     setTimeout(() => els.forEach(el => { const r = el.getBoundingClientRect(); if (r.top < innerHeight) el.classList.add('is-in'); }), 2500);
   }
 
+  /* ===== Navigacija: istakni sekciju koja je trenutno na ekranu ===== */
+  (function () {
+    const links = $$('.nav-links a').map(l => ({ l, sec: document.getElementById(l.hash.slice(1)) })).filter(x => x.sec);
+    let cur;
+    /* Pet sekcija, pa je provjera jeftina; skrol događaj ionako stiže najviše jednom po kadru. */
+    function check() {
+      /* Aktivna je zadnja sekcija čiji je vrh prešao gornju trećinu ekrana; u hederu nijedna. */
+      const line = window.innerHeight * 0.35; let id = null;
+      for (const x of links) if (x.sec.getBoundingClientRect().top <= line) id = x.sec.id;
+      if (id === cur) return; cur = id;
+      for (const x of links) { const on = x.sec.id === id; x.l.classList.toggle('is-active', on); if (on) x.l.setAttribute('aria-current', 'true'); else x.l.removeAttribute('aria-current'); }
+    }
+    window.addEventListener('scroll', check, { passive: true }); window.addEventListener('resize', check); check();
+  })();
+
   /* ===== Glavno osvježavanje ===== */
   function render() {
     const h = SG.health();
