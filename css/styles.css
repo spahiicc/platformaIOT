@@ -186,6 +186,63 @@ code { font: 500 .88em var(--mono); letter-spacing: 0; background: rgba(120, 120
 .link { color: #2997ff; font-size: 17px; }
 .link:hover { text-decoration: underline; }
 
+/* ===== Hero: atmosfera umjesto čiste crne =====
+   Tamnozelena "noćna staklenička" podloga, mreža stakala koja blijedi prema rubovima,
+   blago zrno i topli odsjaj svjetla odozgo. Samo izgled, 3D i sve funkcije ostaju iste. */
+.hero {
+  background:
+    radial-gradient(60% 45% at 78% 0%, rgba(212, 245, 106, .13), transparent 70%),
+    radial-gradient(50% 40% at 8% 30%, rgba(25, 184, 166, .12), transparent 72%),
+    radial-gradient(80% 50% at 50% 100%, rgba(48, 209, 88, .10), transparent 70%),
+    linear-gradient(180deg, #08140e 0%, #0b1d14 45%, #06100b 100%);
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(rgba(190, 255, 210, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(190, 255, 210, .05) 1px, transparent 1px);
+  background-size: 160px 160px, 64px 64px, 64px 64px;
+  background-position: 0 0, 50% 0, 50% 0;
+  opacity: .9;
+  -webkit-mask-image: radial-gradient(75% 65% at 50% 40%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(75% 65% at 50% 40%, #000 30%, transparent 100%);
+}
+.hero > .wrap { position: relative; }
+/* Donji rub prelazi u svijetlu sekciju preko tanke linije u bojama brenda. */
+.hero::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; z-index: 0; pointer-events: none;
+  background: var(--brand); opacity: .4;
+}
+.hero-name {
+  padding: 7px 16px 7px 30px; border-radius: 999px; position: relative;
+  font-size: clamp(14px, 1.4vw, 16px); font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  border: 1px solid rgba(212, 245, 106, .22);
+  background-color: rgba(48, 209, 88, .07);
+  box-shadow: 0 0 24px -8px rgba(48, 209, 88, .5) inset;
+}
+.hero-name::before {
+  content: ""; position: absolute; left: 14px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
+  background: #30d158; box-shadow: 0 0 10px #30d158; animation: pulse 2.4s ease-out infinite;
+}
+.hero-sub { color: #a9bcb0; }
+.hero-cta .btn {
+  background: var(--brand); color: #04210f; font-weight: 600;
+  box-shadow: 0 10px 30px -10px rgba(48, 209, 88, .7), 0 0 0 1px rgba(255, 255, 255, .15) inset;
+  transition: transform .2s, box-shadow .2s, filter .2s;
+}
+.hero-cta .btn:hover { background: var(--brand); filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(48, 209, 88, .85), 0 0 0 1px rgba(255, 255, 255, .2) inset; }
+.hero-cta .link { color: #9be7a8; }
+/* "Pod" ispod modela: elipsa poput sjene i prstena na tlu. */
+.stage::after {
+  content: ""; position: absolute; left: 50%; bottom: 9%; width: min(78%, 820px); aspect-ratio: 5 / 1; transform: translateX(-50%);
+  pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .45), transparent);
+  box-shadow: 0 0 0 1px rgba(155, 231, 168, .08), 0 0 60px -10px rgba(48, 209, 88, .25);
+  z-index: -1;
+}
+.stage { isolation: isolate; }
+
 .stage { position: relative; height: clamp(320px, min(70vh, 96vw), 760px); margin-top: clamp(8px, 2vw, 24px); }
 .stage::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
