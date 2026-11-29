@@ -453,7 +453,8 @@
     let prev = performance.now(), visible = true, raf = 0, time = 0;
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - prev) / 1000); prev = now; time += dt;
+      /* Vremenska oznaka kadra zna biti starija od performance.now(), pa dt nikad ne smije biti negativan (kamera bi išla unazad). */
+      const dt = clamp((now - prev) / 1000, 0, 0.05); prev = Math.max(prev, now); time += dt;
       if (view.intro < 1) view.intro = Math.min(1, view.intro + dt / 2.2);
       for (const k in tgt) cur[k] = reduce ? tgt[k] : damp(cur[k], tgt[k], k === 'open' ? 2.6 : 3.2, dt);
 
