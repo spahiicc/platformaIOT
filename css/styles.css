@@ -227,11 +227,7 @@ code { font: 500 .88em var(--mono); letter-spacing: 0; background: rgba(120, 120
   background: #30d158;
 }
 .hero-sub { color: #a9bcb0; }
-.hero-cta .btn {
-  background: #fff; color: #111; font-weight: 600;
-  transition: transform .2s, box-shadow .2s, filter .2s;
-}
-.hero-cta .btn:hover { background: #e8e8ea; }
+.hero-cta .btn { font-weight: 600; padding: 0 24px; }
 .hero-cta .link { color: #fff; opacity: .8; }
 .hero-cta .link:hover { opacity: 1; }
 /* "Pod" ispod modela: elipsa poput sjene i prstena na tlu. */
@@ -569,10 +565,17 @@ code { font: 500 .88em var(--mono); letter-spacing: 0; background: rgba(120, 120
 .seg button[aria-pressed="true"] { background: #1d1d1f; color: #fff; box-shadow: none; }
 
 /* Dugmad u bojama brenda */
-.btn { background: var(--accent); color: #fff; font-weight: 500; }
-.btn:hover { background: #3a3a3c; }
-.hero .btn, .part .btn, .cam .btn { background: #fff; color: #111; }
-.hero .btn:hover, .part .btn:hover, .cam .btn:hover { background: #e8e8ea; }
+/* Zelena dugmad: jedna puna boja, bez preliva i sjaja. Tamnija zelena s bijelim tekstom na svijetloj podlozi,
+   svjetlija zelena s tamnim tekstom na tamnoj (heder, kartica dijela, kamera), da kontrast bude dobar na obje. */
+.btn {
+  background: #1e7d3c; color: #fff; font-weight: 500;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .12);
+  transition: background .2s, transform .15s;
+}
+.btn:hover { background: #18692f; }
+.hero .btn, .part .btn, .cam .btn { background: #3fcf6a; color: #04210f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
+.hero .btn:hover, .part .btn:hover, .cam .btn:hover { background: #5adb80; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { filter: grayscale(.8); opacity: .45; cursor: default; }
 
 /* Detalji dijela i prekidači u tonu hedera */
