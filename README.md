@@ -13,7 +13,7 @@ kao aplikacija ASD Garden 2.0, pa stranica i aplikacija uvijek pokazuju isto sta
 | `js/scene3d.js` | 3D model plastenika po fotografijama makete, 45 × 50 cm (three.js) |
 | `js/app.js` | Brojevi, graf, prekidači, kamera, kartice s detaljima o dijelovima, animacija naslova |
 | `js/vendor/three.min.js` | three.js r128 (MIT licenca) |
-| `fonts/` | Inter za tekst (isti font kao u aplikaciji) i Fraunces za naslove, oba pod SIL OFL licencom |
+| `fonts/` | Inter (SIL OFL licenca, isti font kao u aplikaciji) |
 
 ## Kako stranica dolazi do podataka
 
