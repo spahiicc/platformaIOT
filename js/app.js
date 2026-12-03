@@ -503,7 +503,7 @@
   (function () {
     const links = $$('.nav-links a').map(l => ({ l, sec: document.getElementById(l.hash.slice(1)) })).filter(x => x.sec);
     let cur;
-    /* Pet sekcija, pa je provjera jeftina; skrol događaj ionako stiže najviše jednom po kadru. */
+    /* Šest sekcija, pa je provjera jeftina; skrol događaj ionako stiže najviše jednom po kadru. */
     function check() {
       /* Aktivna je zadnja sekcija čiji je vrh prešao gornju trećinu ekrana; u hederu nijedna. */
       const line = window.innerHeight * 0.35; let id = null;
@@ -512,6 +512,23 @@
       for (const x of links) { const on = x.sec.id === id; x.l.classList.toggle('is-active', on); if (on) x.l.setAttribute('aria-current', 'true'); else x.l.removeAttribute('aria-current'); }
     }
     window.addEventListener('scroll', check, { passive: true }); window.addEventListener('resize', check); check();
+  })();
+
+  /* ===== Aplikacija: okvir s ASD Garden se učitava tek kad se sekcija približi i samo na širem ekranu.
+     Na telefonu se ne učitava (tamo kartica otvara aplikaciju preko cijelog ekrana). ===== */
+  (function () {
+    const phone = document.getElementById('appPhone'), frame = document.getElementById('appFrame');
+    if (!phone || !frame) return;
+    const wide = window.matchMedia('(min-width: 641px)');
+    let near = !window.IntersectionObserver;
+    function load() {
+      if (frame.src || !near || !wide.matches) return;
+      frame.addEventListener('load', () => phone.classList.add('is-ready'), { once: true });
+      frame.src = frame.dataset.src;
+    }
+    if (window.IntersectionObserver) new IntersectionObserver(es => { if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin: '600px 0px' }).observe(phone);
+    if (wide.addEventListener) wide.addEventListener('change', load); else if (wide.addListener) wide.addListener(load);
+    load();
   })();
 
   /* ===== Glavno osvježavanje ===== */

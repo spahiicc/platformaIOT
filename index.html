@@ -23,6 +23,7 @@
       <a href="#kretanje" title="Kretanje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-7"/><path d="M15 7h5v5"/></svg><span>Kretanje</span></a>
       <a href="#energija" title="Energija"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.500 4.500 13.500H12l-1 8 8.500-11H12l1-8z"/></svg><span>Energija</span></a>
       <a href="#sistem" title="Sistem"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.500"/><rect x="9.500" y="9.500" width="5" height="5" rx="1"/><path d="M9.500 2.500V6M14.500 2.500V6M9.500 18v3.500M14.500 18v3.500M2.500 9.500H6M2.500 14.500H6M18 9.500h3.500M18 14.500h3.500"/></svg><span>Sistem</span></a>
+      <a href="#aplikacija" title="Aplikacija"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.500" y="2.500" width="11" height="19" rx="2.800"/><path d="M10.500 18.500h3"/><path d="M9.500 13.500c0-3 1.600-5 5-5.300 0 3.300-1.500 5.300-4.300 5.300-.3 0-.5 0-.7-.1z"/></svg><span>Aplikacija</span></a>
     </nav>
     <div class="status" id="status" data-mode="connecting" role="status" aria-live="polite">
       <i aria-hidden="true"></i><span id="statusText">Povezivanje</span><small id="statusDetail"></small>
@@ -221,11 +222,58 @@
       </div>
     </div>
   </section>
+
+  <!-- ===== Aplikacija: ASD Garden kao web aplikacija (folder aplikacija/) ===== -->
+  <section class="sec sec-white" id="aplikacija">
+    <div class="wrap appx">
+      <div class="appx-body">
+        <div class="sec-head">
+          <p class="eyebrow"><span>06</span>Aplikacija</p>
+          <h2>ASD Garden, na svakom telefonu.</h2>
+          <p>Ista aplikacija kao na Androidu radi i u pregledniku: na iPhoneu, Android telefonu i računaru. Bez instalacije iz trgovine, s istim podacima uživo i istim prekidačima.</p>
+        </div>
+        <div class="appx-cta">
+          <a class="btn" href="aplikacija/index.html">Otvori aplikaciju</a>
+          <span class="appx-note">Otvara se preko cijelog ekrana</span>
+        </div>
+        <a class="appx-card" href="aplikacija/index.html">
+          <img src="aplikacija/icons/icon-192.png" alt="" width="64" height="64">
+          <span><b>ASD Garden</b><small>Pametni plastenik · web aplikacija</small></span>
+          <svg width="10" height="16" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>
+        </a>
+        <ul class="appx-feat">
+          <li><b>Uživo</b><span>Očitanja stižu čim ih kontroler upiše u bazu.</span></li>
+          <li><b>AI asistent</b><span>Prognoza, savjeti za biljku i pauza zalijevanja kad dolazi kiša.</span></li>
+          <li><b>Obavijesti</b><span>Upozorenje kad je zemlja suha, prevruće ili je baterija slaba.</span></li>
+        </ul>
+        <div class="appx-install">
+          <div class="appx-os">
+            <b>iPhone</b>
+            <ol><li>Otvori aplikaciju u Safariju</li><li>Dodirni Podijeli <span class="appx-ico" aria-label="ikona Podijeli"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.500 7.500 12 3l4.500 4.500M6 11H5v10h14V11h-1"/></svg></span></li><li>Izaberi „Dodaj na početni ekran”</li></ol>
+          </div>
+          <div class="appx-os">
+            <b>Android</b>
+            <ol><li>Otvori aplikaciju u Chromeu</li><li>Dodirni meni <span class="appx-ico" aria-label="ikona menija">⋮</span></li><li>Izaberi „Instaliraj aplikaciju”</li></ol>
+          </div>
+        </div>
+      </div>
+      <div class="appx-phone" id="appPhone">
+        <div class="appx-frame">
+          <iframe id="appFrame" title="ASD Garden aplikacija" data-src="aplikacija/index.html" allow="fullscreen"></iframe>
+          <a class="appx-load" id="appLoad" href="aplikacija/index.html">
+            <img src="aplikacija/icons/icon-192.png" alt="" width="72" height="72">
+            <b>ASD Garden</b><span>Učitavanje aplikacije…</span>
+          </a>
+        </div>
+        <p class="appx-hint">Aplikacija radi i ovdje. Klikni i koristi je kao na telefonu.</p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">
   <div class="wrap"><div class="foot-in">
-    <p>SmartGreenhouse je web prikaz pametnog plastenika uz aplikaciju ASD Garden 2.0.</p>
+    <p>SmartGreenhouse je web prikaz pametnog plastenika uz aplikaciju <a href="aplikacija/index.html" style="text-decoration:underline;text-underline-offset:3px">ASD Garden 2.0</a>.</p>
     <p>Dizajnirali i razvili - Team SmartGreenhouse.</p>
   </div></div>
 </footer>

@@ -1,0 +1,66 @@
+ASD GARDEN – WEB APLIKACIJA (radi na iPhoneu, Androidu i računaru)
+====================================================================
+
+Ovo je ista aplikacija kao Android verzija: isti izgled, isti ekrani, ista Firebase baza
+(smartmonitor-7b800) i isti ključevi. Prekidači zalijevanja i prozora upisuju se u bazu
+isto kao iz Android aplikacije, pa se obje verzije mogu koristiti istovremeno.
+
+
+1) POSTAVLJANJE NA STRANICU
+---------------------------
+Cijeli ovaj folder (index.html, manifest.webmanifest, sw.js i folder icons) prebaci na
+svoj server, npr. u folder "aplikacija", tako da se otvara na:
+
+    https://TVOJA-STRANICA.ba/aplikacija/
+
+Stranica mora biti na https (zbog iPhonea, obavijesti i offline rada).
+
+Tab "Aplikacija" na stranici možeš napraviti na dva načina:
+
+  A) Najbolje za telefone: neka tab vodi direktno na  /aplikacija/
+     Aplikacija se tada otvara preko cijelog ekrana i može se dodati na početni ekran.
+
+  B) Ugrađeno u stranicu (iframe). Na stranicu taba "Aplikacija" zalijepi:
+
+     <div style="max-width:480px;margin:0 auto">
+       <iframe src="/aplikacija/" title="ASD Garden"
+               style="display:block;width:100%;height:min(860px,calc(100vh - 40px));border:0;border-radius:28px"
+               allow="fullscreen" loading="lazy"></iframe>
+     </div>
+     <p style="text-align:center"><a href="/aplikacija/" target="_blank">Otvori preko cijelog ekrana</a></p>
+
+     Gotov primjer je u fajlu primjer-ugradnje.html.
+     WordPress: dodaj blok "Custom HTML" i zalijepi kod iznad.
+
+
+2) NA IPHONEU KAO PRAVA APLIKACIJA
+----------------------------------
+  1. Otvori https://TVOJA-STRANICA.ba/aplikacija/ u Safariju.
+  2. Dodirni Podijeli (kvadrat sa strelicom) > "Dodaj na početni ekran".
+  3. Pokreni ASD Garden s početnog ekrana: otvara se bez Safarijevih traka, kao aplikacija.
+  4. U tabu Obavijesti dodirni "Dozvoli obavijesti" (iOS 16.4 ili noviji).
+
+Na Androidu u Chromeu: meni (tri tačke) > "Instaliraj aplikaciju" / "Dodaj na početni ekran".
+
+
+3) RAZLIKE U ODNOSU NA ANDROID APLIKACIJU
+----------------------------------------
+- Podaci su uživo (Firebase stream), isto kao u Android aplikaciji.
+- Historija očitanja (grafovi 24 h / 7 dana / 30 dana) se bilježi u pregledniku dok je
+  aplikacija otvorena, svakih 5 minuta, i čuva 30 dana. Svaki uređaj ima svoju historiju.
+- Upozorenja i AI autopilot za kišu rade dok je aplikacija otvorena ili u pozadini.
+  Kad je potpuno zatvorena, web aplikacija ne može provjeravati senzore (Android
+  aplikacija to radi preko pozadinskog servisa svakih ~15 min).
+- Kamera: http prijenos s lokalne mreže (npr. http://10.67.238.122:5000/video_feed)
+  preglednik ne prikazuje unutar https stranice. Aplikacija tada nudi dugme
+  "Otvori kameru u novoj kartici" (radi kad si na istoj Wi-Fi mreži kao plastenik).
+  Da bi se kamera vidjela direktno u aplikaciji, kamera mora imati https adresu
+  (upiši je u bazu pod senzori/kamera_url).
+- Postavke (biljka, lokacija, pragovi, tema) se čuvaju u pregledniku na tom uređaju.
+
+
+4) IZMJENE
+----------
+Izvorni kod je u web-src/src (zajednički za Android i web). Nakon izmjene:
+    node web-src/build.js        -> Android (app/src/main/assets/index.html)
+    node web-src/build-web.js    -> web (folder web-app)

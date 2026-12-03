@@ -132,7 +132,7 @@ code { font: 500 .88em var(--mono); letter-spacing: 0; background: rgba(120, 120
 .status[data-mode="demo"] i { background: var(--warn); }
 .status[data-mode="offline"] i { background: var(--crit); }
 /* Srednji ekrani: samo ikone, tekst ostaje kao opis. */
-@media (max-width: 1060px) {
+@media (max-width: 1160px) {
   .nav-links a { padding: 8px 10px; }
   .nav-links a span { display: none; }
   .status small { display: none; }
@@ -593,6 +593,75 @@ code { font: 500 .88em var(--mono); letter-spacing: 0; background: rgba(120, 120
 /* Pojavljivanje pri skrolanju. Koristi `translate`, pa se ne sudara s naginjanjem kartica (transform). */
 .reveal { opacity: 0; translate: 0 28px; transition: opacity .8s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms), translate .8s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms), box-shadow .3s, transform .35s cubic-bezier(.2, .8, .2, 1); }
 .reveal.is-in { opacity: 1; translate: 0 0; }
+
+/* ===== Aplikacija (ASD Garden u pregledniku, folder aplikacija/) =====
+   Računar i tablet: aplikacija radi u okviru telefona pored teksta.
+   Telefon: umjesto okvira kartica koja otvara aplikaciju preko cijelog ekrana. */
+.appx { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(40px, 6vw, 88px); align-items: center; }
+.appx .sec-head { margin-bottom: 28px; }
+.appx-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.appx-cta .btn { font-weight: 600; padding: 0 26px; min-height: 48px; }
+.appx-note { font-size: 14px; color: var(--mute); }
+.appx-card { display: none; }
+.appx-feat { display: grid; gap: 14px; margin-top: 36px; }
+.appx-feat li { position: relative; display: grid; gap: 2px; padding-left: 34px; }
+.appx-feat li::before {
+  content: ""; position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(30, 125, 60, .12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e7d3c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+.appx-feat b { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+.appx-feat span { color: var(--mute); font-size: 15px; line-height: 1.4; }
+.appx-install { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 32px; }
+.appx-os { padding: 16px 18px; border-radius: 18px; background: var(--paper); }
+.appx-os b { display: block; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); margin-bottom: 8px; }
+.appx-os ol { counter-reset: s; display: grid; gap: 6px; }
+.appx-os li { counter-increment: s; position: relative; padding-left: 26px; font-size: 14.5px; line-height: 1.35; }
+.appx-os li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; }
+.appx-ico { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: #fff; border: 1px solid var(--line); vertical-align: -4px; font-weight: 700; line-height: 1; }
+
+.appx-phone { display: grid; justify-items: center; gap: 14px; }
+.appx-frame {
+  position: relative; width: min(412px, 100%); height: clamp(600px, calc(100vh - var(--nav-h) - 110px), 820px);
+  padding: 11px; border-radius: 54px; background: #0d120f;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .12), 0 0 0 1px rgba(0, 0, 0, .08), 0 40px 80px -36px rgba(6, 40, 18, .55), 0 18px 36px -24px rgba(0, 0, 0, .4);
+}
+.appx-frame iframe, .appx-load { position: absolute; inset: 11px; width: calc(100% - 22px); height: calc(100% - 22px); border: 0; border-radius: 43px; }
+.appx-frame iframe { background: #e9f2ea; }
+.appx-load {
+  display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center;
+  background: linear-gradient(160deg, #e9f2ea, #d6eadb); color: #1d1d1f; transition: opacity .4s;
+}
+.appx-load img { border-radius: 18px; margin-bottom: 8px; box-shadow: 0 10px 24px -12px rgba(6, 60, 25, .6); }
+.appx-load b { font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.appx-load span { font-size: 14px; color: var(--mute); }
+.appx-phone.is-ready .appx-load { opacity: 0; pointer-events: none; }
+.appx-hint { font-size: 13.5px; color: var(--mute); text-align: center; }
+
+@media (max-width: 900px) {
+  .appx { grid-template-columns: minmax(0, 1fr); }
+  .appx-phone { margin-top: 8px; }
+  .appx-frame { height: min(820px, calc(100vh - var(--nav-h) - 80px)); min-height: 560px; }
+}
+/* Telefon: aplikacija se otvara preko cijelog ekrana, okvir s ugrađenom aplikacijom se ne učitava. */
+@media (max-width: 640px) {
+  .appx-phone { display: none; }
+  .appx-cta { display: none; }
+  .appx-card {
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px 14px 14px; border-radius: 22px;
+    background: var(--paper); border: 1px solid rgba(0, 0, 0, .06); box-shadow: 0 18px 40px -28px rgba(0, 0, 0, .3);
+    transition: transform .15s, background .2s;
+  }
+  .appx-card:active { transform: scale(.98); background: #ececef; }
+  .appx-card img { flex: none; width: 60px; height: 60px; border-radius: 15px; }
+  .appx-card span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .appx-card b { font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+  .appx-card small { font-size: 13.5px; color: var(--mute); }
+  .appx-card > svg { flex: none; color: var(--mute); }
+  .appx-card::after { content: "Otvori"; order: 3; flex: none; padding: 7px 16px; border-radius: 999px; background: #1e7d3c; color: #fff; font-size: 14px; font-weight: 600; }
+  .appx-card > svg { display: none; }
+  .appx-feat { margin-top: 28px; }
+  .appx-install { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+}
 
 /* ===== Uži ekrani ===== */
 @media (max-width: 980px) {

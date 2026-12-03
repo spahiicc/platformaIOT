@@ -14,6 +14,15 @@ kao aplikacija ASD Garden 2.0, pa stranica i aplikacija uvijek pokazuju isto sta
 | `js/app.js` | Brojevi, graf, prekidači, kamera, kartice s detaljima o dijelovima, animacija naslova |
 | `js/vendor/three.min.js` | three.js r128 (MIT licenca) |
 | `fonts/` | Inter (SIL OFL licenca, isti font kao u aplikaciji) |
+| `aplikacija/` | Aplikacija ASD Garden 2.0 kao web aplikacija (radi i na iPhoneu). Otvara se na `/aplikacija/` |
+
+## Tab „Aplikacija”
+
+Zadnji tab u navigaciji vodi na sekciju `#aplikacija`. Na računaru i tabletu aplikacija radi u okviru telefona
+pored teksta (učitava se tek kad se sekcija približi). Na telefonu (do 640 px) okvir se ne učitava, nego kartica
+„Otvori” otvara aplikaciju preko cijelog ekrana, odakle se na iPhoneu dodaje na početni ekran (Podijeli ▸ Dodaj na
+početni ekran). Folder `aplikacija/` se pravi iz projekta ASD Garden naredbom `node web-src/build-web.js`
+(rezultat je u folderu `web-app`).
 
 ## Kako stranica dolazi do podataka
 
