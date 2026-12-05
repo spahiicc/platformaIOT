@@ -25,6 +25,49 @@
   const CFG = SG.config;
   const DB = CFG.firebase.databaseURL;
 
+  /* ===== Prijava: baza je privatna (pravila traže auth != null) =====
+     Stranica se prijavljuje anonimno (Firebase Authentication > Sign-in method > Anonymous mora biti uključen).
+     Isti korisnik se pamti u pregledniku, pa se pri svakom otvaranju ne pravi novi. */
+  const AUTH_KEY = 'sg.fbAuth.v1';
+  const Auth = {
+    tok: null, exp: 0, busy: null,
+    async call(url, body, form) {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('Prijava: ' + ((j.error && j.error.message) || ('HTTP ' + r.status)));
+      return j;
+    },
+    async token(force) {
+      if (!force && this.tok && Date.now() < this.exp - 120e3) return this.tok;
+      if (this.busy) return this.busy;
+      this.busy = (async () => {
+        const key = CFG.firebase.apiKey;
+        let saved = null; try { saved = localStorage.getItem(AUTH_KEY); } catch (e) { }
+        let t = null, rt = null, ex = 3600;
+        if (saved) {
+          try {
+            const j = await this.call('https://securetoken.googleapis.com/v1/token?key=' + key, 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(saved), true);
+            t = j.id_token; rt = j.refresh_token; ex = +j.expires_in || 3600;
+          } catch (e) { /* korisnik obrisan ili token istekao: napravi novog */ }
+        }
+        if (!t) {
+          const j = await this.call('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + key, JSON.stringify({ returnSecureToken: true }));
+          t = j.idToken; rt = j.refreshToken; ex = +j.expiresIn || 3600;
+        }
+        try { localStorage.setItem(AUTH_KEY, rt); } catch (e) { }
+        this.tok = t; this.exp = Date.now() + ex * 1000;
+        return t;
+      })().finally(() => { this.busy = null; });
+      return this.busy;
+    },
+    /* Adresa za REST s tokenom. Ako prijava ne uspije, pokušava bez tokena (radi dok su pravila javna). */
+    async url(path) {
+      try { return DB + '/' + path + '.json?auth=' + encodeURIComponent(await this.token()); }
+      catch (e) { S.error = e.message; console.warn(e.message); return DB + '/' + path + '.json'; }
+    },
+  };
+  SG.auth = Auth;
+
   /* ===== Pomoćne funkcije ===== */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const isNum = v => typeof v === 'number' && isFinite(v);
@@ -183,8 +226,11 @@
   let sdk = null;
   async function startSdk() {
     const base = 'https://www.gstatic.com/firebasejs/' + CFG.sdkVersion + '/';
-    const mods = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js')]);
+    const mods = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js'), import(base + 'firebase-auth.js')]);
     const app = mods[0].initializeApp(CFG.firebase), f = mods[1], db = f.getDatabase(app);
+    /* Prijava prije čitanja: privatna baza odbija neprijavljene. */
+    try { await mods[2].signInAnonymously(mods[2].getAuth(app)); }
+    catch (e) { S.error = 'Prijava: ' + (e.code || e.message); console.warn(S.error); }
     sdk = { db, ref: f.ref, set: f.set };
     f.onValue(f.ref(db, 'senzori'), snap => { stopRest(); gotSensors(snap.val(), 'sdk'); }, err => {
       /* SDK je odbijen (npr. pravila baze): prebaci se na REST čak i ako je SDK ranije radio. */
@@ -202,7 +248,9 @@
   async function getJson(path) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
     try {
-      const r = await fetch(DB + '/' + path + '.json', { signal: c.signal, cache: 'no-store' });
+      let r = await fetch(await Auth.url(path), { signal: c.signal, cache: 'no-store' });
+      /* Token je istekao ili opozvan: osvježi ga i pokušaj još jednom. */
+      if (r.status === 401) { Auth.tok = null; r = await fetch(await Auth.url(path), { signal: c.signal, cache: 'no-store' }); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
     } finally { clearTimeout(t); }
@@ -271,7 +319,7 @@
       if (S.mode === 'demo') return;
       if (sdk && S.transport === 'sdk') await sdk.set(sdk.ref(sdk.db, 'postavke/' + key), !!value);
       else {
-        const r = await fetch(DB + '/postavke/' + key + '.json', { method: 'PUT', body: JSON.stringify(!!value) });
+        const r = await fetch(await Auth.url('postavke/' + key), { method: 'PUT', body: JSON.stringify(!!value) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
       }
     } catch (e) {

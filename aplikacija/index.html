@@ -462,6 +462,40 @@ async function httpJson(url) {
 /* ===== State ===== */
 const DB_URL = 'https://smartmonitor-7b800-default-rtdb.europe-west1.firebasedatabase.app';
 const DEFAULT_CAM = 'http://10.67.238.122:5000/video_feed';
+
+/* ===== Prijava: baza je privatna (pravila traže auth != null) =====
+   Anonimna prijava preko Firebase Auth REST-a (bez biblioteke). U Firebase konzoli mora biti uključeno
+   Authentication > Sign-in method > Anonymous. Korisnik se pamti u pregledniku. */
+const FB_KEY = 'AIzaSyC-Geo8DmSqfv0IstPexyhJu4ZhuCinjVM';
+const FbAuth = {
+  tok: null, exp: 0, busy: null,
+  async call(url, body, form) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('auth ' + ((j.error && j.error.message) || r.status));
+    return j;
+  },
+  async token(force) {
+    if (!force && this.tok && Date.now() < this.exp - 120e3) return this.tok;
+    if (this.busy) return this.busy;
+    this.busy = (async () => {
+      const saved = store('gh.fbAuth');
+      let t = null, rt = null, ex = 3600;
+      if (saved) {
+        try { const j = await this.call('https://securetoken.googleapis.com/v1/token?key=' + FB_KEY, 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(saved), true); t = j.id_token; rt = j.refresh_token; ex = +j.expires_in || 3600; } catch (e) { }
+      }
+      if (!t) { const j = await this.call('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FB_KEY, JSON.stringify({ returnSecureToken: true })); t = j.idToken; rt = j.refreshToken; ex = +j.expiresIn || 3600; }
+      store('gh.fbAuth', rt); this.tok = t; this.exp = Date.now() + ex * 1000;
+      return t;
+    })().finally(() => { this.busy = null; });
+    return this.busy;
+  },
+  /* REST adresa s tokenom; ako prijava ne uspije, pokušava bez tokena (radi dok su pravila javna). */
+  async url(path, force) {
+    try { return DB_URL + '/' + path + '.json?auth=' + encodeURIComponent(await this.token(force)); }
+    catch (e) { console.warn(e.message); return DB_URL + '/' + path + '.json'; }
+  },
+};
 const S = { flat: {}, set: {}, mode: 'init', last: 0, hist: [], wx: null, notifs: store('gh.notifs') || [], pause: store('gh.pause'), cool: store('gh.cool') || {}, perm: true };
 
 /* Metric aliases: the existing four keys come first; new sensors are matched by any of the names below.
@@ -606,9 +640,12 @@ function fbApply(tree, path, data) {
 }
 class FbStream {
   constructor(path, onData, onState) { this.path = path; this.onData = onData; this.onState = onState; this.tree = null; this.es = null; this.errors = 0; }
-  open() {
+  async open(force) {
     this.close();
-    try { this.es = new EventSource(DB_URL + '/' + this.path + '.json'); } catch (e) { this.onState('fail'); return; }
+    const gen = this.gen = (this.gen || 0) + 1;
+    const url = await FbAuth.url(this.path, force);
+    if (gen !== this.gen) return;   /* zatvoren ili ponovo otvoren dok je trajala prijava */
+    try { this.es = new EventSource(url); } catch (e) { this.onState('fail'); return; }
     const upd = (ev, patch) => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (!m || typeof m.path !== 'string') return;
@@ -620,9 +657,11 @@ class FbStream {
     this.es.addEventListener('patch', e => upd(e, true));
     this.es.addEventListener('keep-alive', () => { this.errors = 0; this.onState('ok'); });
     this.es.addEventListener('cancel', () => { this.close(); this.onState('fail'); });
+    /* Token traje 1 sat; kad istekne, baza zatvori stream. Osvježi token i nastavi. */
+    this.es.addEventListener('auth_revoked', () => { this.open(true); });
     this.es.onerror = () => { this.errors++; this.onState(this.es && this.es.readyState === 2 ? 'fail' : 'retry'); };
   }
-  close() { if (this.es) { this.es.close(); this.es = null; } }
+  close() { this.gen = (this.gen || 0) + 1; if (this.es) { this.es.close(); this.es = null; } }
   get alive() { return !!this.es && this.es.readyState !== 2; }
 }
 
@@ -677,7 +716,9 @@ const Bridge = {
   async poll() {
     this.polling = true;
     try {
-      const [a, b] = await Promise.all([fetch(DB_URL + '/senzori.json', { cache: 'no-store' }), fetch(DB_URL + '/postavke.json', { cache: 'no-store' })]);
+      const [ua, ub] = await Promise.all([FbAuth.url('senzori'), FbAuth.url('postavke')]);
+      const [a, b] = await Promise.all([fetch(ua, { cache: 'no-store' }), fetch(ub, { cache: 'no-store' })]);
+      if (a.status === 401) FbAuth.tok = null;   /* sljedeći pokušaj uzima novi token */
       if (!a.ok) throw 0;
       const sen = await a.json(); if (!sen) throw 0;
       if (S.mode === 'demo') return;
@@ -693,7 +734,7 @@ const Bridge = {
     S.set[key] = v;
     if (S.mode === 'demo') { UI.refresh(); return; }
     if (AB) AB.setSetting(key, !!v);
-    else if (key === 'automatsko_zalijevanje' || key === 'otvaranje_prozora') fetch(DB_URL + '/postavke/' + key + '.json', { method: 'PUT', body: JSON.stringify(!!v) }).catch(() => { });
+    else if (key === 'automatsko_zalijevanje' || key === 'otvaranje_prozora') FbAuth.url('postavke/' + key).then(u => fetch(u, { method: 'PUT', body: JSON.stringify(!!v) })).catch(() => { });
     UI.refresh();
   },
   notify(n) {

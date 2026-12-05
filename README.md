@@ -64,11 +64,24 @@ firebase deploy --only hosting
 
 Za brzu provjeru na računaru dovoljno je otvoriti `index.html` u pregledniku.
 
-## Sigurnost baze
+## Sigurnost baze (privatna baza)
 
-Stranica čita i upisuje bez prijave, isto kao aplikacija. Ako pravila baze dozvoljavaju upis svima,
-svako ko ima adresu stranice može uključiti zalijevanje ili otvoriti prozore. Prije javne objave
-ograniči upis u Firebase konzoli (Realtime Database, kartica Rules) ili postavi `allowControl: false`.
+Baza je privatna: pravila traže prijavljenog korisnika (`auth != null`). Stranica i web aplikacija se zato
+same prijave **anonimno** (bez imena i lozinke) i šalju token uz svaki zahtjev. Korisnik se pamti u pregledniku,
+pa se pri svakom otvaranju ne pravi novi. Token traje 1 sat i osvježava se sam.
+
+Jednom u Firebase konzoli (projekat `smartmonitor-7b800`):
+
+1. **Authentication → Get started → Sign-in method → Anonymous → Enable → Save.**
+2. **Realtime Database → Rules**: zalijepi sadržaj fajla `database.rules.json` i klikni **Publish**.
+
+Napomene:
+- Raspberry Pi koji upisuje u `senzori` mora biti prijavljen ili koristiti service account (Admin SDK).
+  Ako šalje podatke bez prijave, i on će nakon promjene pravila dobiti „Permission denied”.
+- Android aplikacija (Firebase SDK) također treba prijavu: `FirebaseAuth.getInstance().signInAnonymously()`
+  prije čitanja baze. Unutar Android aplikacije web dio ide preko Android SDK-a, ne preko ovog koda.
+- Anonimna prijava sprečava neprijavljeni pristup, ali svako ko otvori stranicu dobije anonimni nalog.
+  Za stvarnu zaštitu prekidača postavi `allowControl: false` ili uvedi prijavu e-mailom.
 
 ## Kamera
 

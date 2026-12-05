@@ -1,5 +1,5 @@
 /* ASD Garden web: keeps the app itself available offline. Live data (Firebase, Open-Meteo) always goes to the network. */
-const CACHE = 'asd-garden-393f27b29a';
+const CACHE = 'asd-garden-auth-2026-12';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
