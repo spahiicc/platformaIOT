@@ -252,7 +252,9 @@
   }
 
   /* ===== Energija i zemljište ===== */
-  const off = key => 'Senzor još nije povezan. Ključ: <code>' + key + '</code>';
+  const off = key => (SG.state.powDenied && !/potrosnja|azot|ph|ec/.test(key)
+    ? 'Pravila baze ne dozvoljavaju stranici čitanje <code>napajanje/trenutno</code>, gdje uređaj šalje energiju. U Firebase pravila dodaj <code>"napajanje": { ".read": "auth != null" }</code>.'
+    : 'Senzor još nije povezan. Ključ: <code>' + key + '</code>');
   $('#bento').innerHTML =
     '<article class="b" id="bPv"><h3>Solarni panel</h3><p class="b-val"><span data-v>—</span><span class="unit">W</span></p><p class="b-sub" data-s></p></article>' +
     '<article class="b" id="bBat"><h3>Baterija</h3><p class="b-val"><span data-v>—</span><span class="unit">%</span></p><div class="meter" aria-hidden="true"><i style="width:0"></i></div><p class="b-sub" data-s></p></article>' +
@@ -277,12 +279,14 @@
     if (isNum(batP)) {
       const net = isNum(batI) && isNum(batV) ? batI * batV : undefined;
       bs = (isNum(batV) ? fmt(batV, 2) + ' V' : '') + (isNum(net) && Math.abs(net) >= 0.5 ? (isNum(batV) ? ', ' : '') + (net > 0 ? 'puni se ' : 'prazni se ') + fmt(Math.abs(net), 1) + ' W' : '');
-      if (!SG.has('batPct')) bs += (bs ? '. ' : '') + 'Postotak je procjena iz napona za LiFePO4 12,8 V.';
+      if (!SG.has('batPct')) bs += (bs ? '. ' : '') + 'Postotak je procjena iz napona za ' + SG.batName(batV) + '.';
     }
     const bat = card('#bBat', isNum(batP), batP, 0, bs);
     $('.meter > i', bat).style.width = (isNum(batP) ? batP : 0) + '%';
     if (isNum(batP)) bat.dataset.level = batP < SG.T.batLow / 2 ? 'crit' : batP < SG.T.batLow ? 'warn' : 'good'; else delete bat.dataset.level;
-    card('#bLoad', isNum(load), load, 1, isNum(load) ? 'Koliko sistem trenutno troši' : off('senzori/potrosnja'));
+    if (isNum(load)) card('#bLoad', true, load, 1, 'Koliko sistem trenutno troši');
+    else if (isNum(pvP) || isNum(batV)) card('#bLoad', true, SG.loadEstimate(), 1, 'Procjena iz postavki aplikacije. Za mjerenje kontroler treba slati ' + code('senzori/potrosnja') + '.');
+    else card('#bLoad', false, undefined, 1, off('senzori/potrosnja'));
 
     let any = false;
     $$('#bNpk .npk-row').forEach(row => {

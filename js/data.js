@@ -62,7 +62,7 @@
     },
     /* Adresa za REST s tokenom. Ako prijava ne uspije, pokušava bez tokena (radi dok su pravila javna). */
     async url(path) {
-      try { return DB + '/' + path + '.json?auth=' + encodeURIComponent(await this.token()); }
+      try { return DB + '/' + path + '.json?auth=' + encodeURIComponent(await restToken()); }
       catch (e) { S.error = e.message; console.warn(e.message); return DB + '/' + path + '.json'; }
     },
   };
@@ -112,7 +112,8 @@
   const ALIAS = {
     temp: ['temperatura'], soil: ['vlaznost_zemlje'], rh: ['vlaznost_zraka'], light: ['svjetlost'],
     pvV: ['solar_napon', 'napon_panela', 'panel_napon'], pvI: ['solar_struja', 'struja_panela', 'panel_struja'], pvP: ['solar_snaga', 'snaga_panela', 'panel_snaga'],
-    batV: ['baterija_napon', 'napon_baterije'], batI: ['baterija_struja', 'struja_baterije'], batPct: ['baterija_postotak', 'baterija_procenat', 'postotak_baterije'],
+    batV: ['baterija_napon', 'napon_baterije'], batI: ['baterija_struja', 'struja_baterije'],
+    batImA: ['struja_ma', 'baterija_struja_ma', 'struja_baterije_ma'], batPct: ['baterija_postotak', 'baterija_procenat', 'postotak_baterije'],
     loadP: ['potrosnja_snaga', 'potrosnja', 'snaga_potrosnje'],
     n: ['azot', 'minerali_azot', 'minerali_n', 'npk_n'], p: ['fosfor', 'minerali_fosfor', 'minerali_p', 'npk_p'], k: ['kalij', 'minerali_kalij', 'minerali_k', 'npk_k'],
     ph: ['ph', 'ph_zemlje', 'minerali_ph'], ec: ['ec', 'ec_zemlje', 'provodljivost', 'minerali_ec'],
@@ -135,12 +136,37 @@
     }
     return undefined;
   }
-  /* LiFePO4 4S (zadana baterija u aplikaciji): napon mirovanja po ćeliji -> napunjenost. */
-  const LFP = [[2.5, 0], [3.0, 10], [3.2, 20], [3.22, 30], [3.25, 40], [3.26, 50], [3.27, 60], [3.3, 70], [3.32, 80], [3.35, 90], [3.4, 100]];
+  /* Baterija: isti tipovi i krivulje kao u aplikaciji ASD Garden 4.0 (Energija ▸ postavke).
+     Tip se čita iz greenhouse_config/energy/bat kad je dostupan; inače se pogađa iz napona
+     (do 4,5 V je Li-ion 1S, zadana baterija plastenika: 3 × 18650 paralelno). */
+  const BATS = {
+    li1: { name: 'Li-ion 3,7 V (1S)', chem: 'li', cells: 1 }, li2: { name: 'Li-ion 7,4 V (2S)', chem: 'li', cells: 2 }, li3: { name: 'Li-ion 11,1 V (3S)', chem: 'li', cells: 3 },
+    lfp4: { name: 'LiFePO4 12,8 V (4S)', chem: 'lfp', cells: 4 }, lfp8: { name: 'LiFePO4 25,6 V (8S)', chem: 'lfp', cells: 8 },
+    pb12: { name: 'Olovna 12 V', chem: 'pb', cells: 6 }, pb24: { name: 'Olovna 24 V', chem: 'pb', cells: 12 },
+  };
+  const CURVE = {
+    li:  [[3.0, 0], [3.45, 5], [3.68, 10], [3.74, 20], [3.77, 30], [3.79, 40], [3.82, 50], [3.87, 60], [3.92, 70], [3.98, 80], [4.06, 90], [4.2, 100]],
+    lfp: [[2.5, 0], [3.0, 10], [3.2, 20], [3.22, 30], [3.25, 40], [3.26, 50], [3.27, 60], [3.3, 70], [3.32, 80], [3.35, 90], [3.4, 100]],
+    pb:  [[1.75, 0], [1.885, 10], [1.93, 20], [1.958, 30], [1.983, 40], [2.01, 50], [2.033, 60], [2.053, 70], [2.07, 80], [2.083, 90], [2.117, 100]],
+  };
+  SG.batType = null;   // ključ iz BATS kad ga aplikacija sačuva u bazi
+  const fits = (b, v) => { const c = CURVE[b.chem]; return v >= b.cells * c[0][0] * 0.8 && v <= b.cells * c[c.length - 1][0] * 1.15; };
+  function batFor(v) {
+    /* Tip iz postavki aplikacije, osim ako izmjereni napon uopće ne odgovara tom tipu (npr. stara postavka 12,8 V uz bateriju od 3,7 V). */
+    if (SG.batType && BATS[SG.batType] && (!isNum(v) || fits(BATS[SG.batType], v))) return BATS[SG.batType];
+    if (!isNum(v) || v <= 4.5) return BATS.li1;
+    if (v <= 9) return BATS.li2;
+    if (v <= 16) return BATS.lfp4;
+    return BATS.lfp8;
+  }
+  SG.batName = v => batFor(v).name;
+  /* Potrošnja bez senzora: procjena iz postavki aplikacije (Energija ▸ postavke), zadano 0,8 W kao u aplikaciji. */
+  SG.energyCfg = null;
+  SG.loadEstimate = () => { const w = SG.energyCfg && +SG.energyCfg.loadW; return isFinite(w) && w > 0 ? w : 0.8; };
   function socFromV(v) {
-    const x = v / 4;
-    if (x <= LFP[0][0]) return 0;
-    for (let i = 1; i < LFP.length; i++) if (x <= LFP[i][0]) return LFP[i - 1][1] + (LFP[i][1] - LFP[i - 1][1]) * (x - LFP[i - 1][0]) / (LFP[i][0] - LFP[i - 1][0]);
+    const b = batFor(v), c = CURVE[b.chem], x = v / b.cells;
+    if (x <= c[0][0]) return 0;
+    for (let i = 1; i < c.length; i++) if (x <= c[i][0]) return c[i - 1][1] + (c[i][1] - c[i - 1][1]) * (x - c[i - 1][0]) / (c[i][0] - c[i - 1][0]);
     return 100;
   }
   const svp = t => 0.6108 * Math.exp(17.27 * t / (t + 237.3));
@@ -152,6 +178,7 @@
       case 'dew': { const t = pick(flat, 'temp'), h = pick(flat, 'rh'); if (!isNum(t) || !isNum(h) || h <= 0) return undefined; const g = Math.log(h / 100) + 17.62 * t / (243.12 + t); return 243.12 * g / (17.62 - g); }
       /* Postoci ne mogu izaći iz 0–100, čak ni kad nekalibrisan senzor pošalje sirovu vrijednost (npr. 155). */
       case 'soil': case 'rh': { const v = pick(flat, m); return isNum(v) ? clamp(v, 0, 100) : undefined; }
+      case 'batI': { const i = pick(flat, 'batI'); if (isNum(i)) return i; const ma = pick(flat, 'batImA'); return isNum(ma) ? ma / 1000 : undefined; }
       case 'batPct': { const p = pick(flat, 'batPct'); if (isNum(p)) return clamp(p, 0, 100); const v = pick(flat, 'batV'); return isNum(v) ? socFromV(v) : undefined; }
       default: return pick(flat, m);
     }
@@ -200,8 +227,12 @@
     if (S.mode === 'live') saveHist();
   }
 
-  /* ===== Prijem podataka ===== */
-  let lastSig = null;
+  /* ===== Prijem podataka =====
+     Kao u aplikaciji: uređaj piše očitanja u senzori/ i u napajanje/trenutno/ (energija, voda),
+     pa se oba čvora spajaju u jedan skup (senzori/ ima prednost kod istog ključa). */
+  let lastSig = null, rawSen = null, rawPow = null;
+  const merged = () => Object.assign({}, rawPow && typeof rawPow === 'object' ? rawPow : {}, rawSen && typeof rawSen === 'object' ? rawSen : {});
+  function gotEnergyCfg(e) { SG.energyCfg = e && typeof e === 'object' ? e : null; const b = e && typeof e === 'object' ? e.bat : null; const nb = typeof b === 'string' && BATS[b] ? b : null; if (nb !== SG.batType) { SG.batType = nb; emit('sensors'); } }
   function gotSensors(raw, transport) {
     raw = raw && typeof raw === 'object' ? raw : {};
     if (transport !== 'demo' && S.mode === 'demo') stopDemo();
@@ -222,26 +253,60 @@
     emit('settings');
   }
 
-  /* ===== 1. Firebase Web SDK ===== */
-  let sdk = null;
-  async function startSdk() {
-    const base = 'https://www.gstatic.com/firebasejs/' + CFG.sdkVersion + '/';
-    const mods = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js'), import(base + 'firebase-auth.js')]);
-    const app = mods[0].initializeApp(CFG.firebase), f = mods[1], db = f.getDatabase(app);
-    /* Prijava prije čitanja: privatna baza odbija neprijavljene. */
-    try { await mods[2].signInAnonymously(mods[2].getAuth(app)); }
-    catch (e) { S.error = 'Prijava: ' + (e.code || e.message); console.warn(S.error); }
-    sdk = { db, ref: f.ref, set: f.set };
-    f.onValue(f.ref(db, 'senzori'), snap => { stopRest(); gotSensors(snap.val(), 'sdk'); }, err => {
+  /* ===== 1. Firebase Web SDK =====
+     Stranica čita bazu kao:
+     a) račun prijavljen u aplikaciju ASD Garden na ovoj stranici (prijava se dijeli s aplikacijom), ili
+     b) anonimni korisnik stranice (Authentication ▸ Sign-in method ▸ Anonymous). On je u zasebnoj
+        Firebase instanci „sg-site”, da se anonimna prijava stranice ne miješa s prijavom u aplikaciji. */
+  let sdk = null, offs = [], F = null, A = null, M0 = null, appAuth = null, appDb = null, siteDb = null, appUid = null;
+  const appUser = () => (appAuth && appAuth.currentUser && !appAuth.currentUser.isAnonymous ? appAuth.currentUser : null);
+  const denied = e => /permission|denied|401|403/i.test(String(e && (e.code || e.message || e)));
+  function subscribeSdk(db) {
+    offs.forEach(off => { try { off(); } catch (e) { } }); offs = [];
+    sdk = { db, ref: F.ref, set: F.set };
+    offs.push(F.onValue(F.ref(db, 'napajanje/trenutno'), snap => { S.powDenied = false; rawPow = snap.val(); if (S.transport === 'sdk') gotSensors(merged(), 'sdk'); },
+      err => { S.powDenied = denied(err); console.warn('napajanje/trenutno:', err && (err.code || err.message)); emit('sensors'); }));
+    offs.push(F.onValue(F.ref(db, 'greenhouse_config/energy'), snap => gotEnergyCfg(snap.val()), () => { }));
+    offs.push(F.onValue(F.ref(db, 'senzori'), snap => { stopRest(); rawSen = snap.val(); gotSensors(merged(), 'sdk'); }, err => {
       /* SDK je odbijen (npr. pravila baze): prebaci se na REST čak i ako je SDK ranije radio. */
       S.error = err && (err.code || err.message); if (S.transport === 'sdk') S.transport = null; sdk = null; startRest();
-    });
-    f.onValue(f.ref(db, 'postavke'), snap => gotSettings(snap.val()), () => { });
-    f.onValue(f.ref(db, '.info/connected'), snap => {
+    }));
+    offs.push(F.onValue(F.ref(db, 'postavke'), snap => gotSettings(snap.val()), () => { }));
+    offs.push(F.onValue(F.ref(db, '.info/connected'), snap => {
       if (S.transport !== 'sdk') return;
       setMode(snap.val() ? 'live' : 'offline');
+    }));
+  }
+  async function siteDatabase() {
+    if (siteDb) return siteDb;
+    const siteApp = M0.initializeApp(CFG.firebase, 'sg-site');
+    /* Prijava prije čitanja: privatna baza odbija neprijavljene. */
+    if (A) { try { await A.signInAnonymously(A.getAuth(siteApp)); } catch (e) { S.error = 'Prijava: ' + (e.code || e.message); console.warn(S.error); } }
+    return (siteDb = F.getDatabase(siteApp));
+  }
+  async function startSdk() {
+    const base = 'https://www.gstatic.com/firebasejs/' + CFG.sdkVersion + '/';
+    const mods = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-database.js'), import(base + 'firebase-auth.js').catch(() => null)]);
+    M0 = mods[0]; F = mods[1]; A = mods[2];
+    const app = M0.initializeApp(CFG.firebase);
+    appDb = F.getDatabase(app);
+    if (A) {
+      try {
+        appAuth = A.getAuth(app);
+        await new Promise(res => { const un = A.onAuthStateChanged(appAuth, () => { try { un(); } catch (e) { } res(); }); setTimeout(res, 4000); });
+      } catch (e) { appAuth = null; }
+    }
+    appUid = appUser() ? appUser().uid : '';
+    subscribeSdk(appUid ? appDb : await siteDatabase());
+    /* Prijava ili odjava u aplikaciji: ponovo se pretplati s odgovarajućim pravima. */
+    if (appAuth) A.onAuthStateChanged(appAuth, async () => {
+      const uid = appUser() ? appUser().uid : '';
+      if (uid === appUid) return;
+      appUid = uid; subscribeSdk(uid ? appDb : await siteDatabase());
     });
   }
+  /* Token za REST: račun iz aplikacije ako je prijavljen, inače anonimni korisnik stranice. */
+  async function restToken() { const u = appUser(); if (u) { try { return await u.getIdToken(); } catch (e) { } } return Auth.token(); }
 
   /* ===== 2. REST ===== */
   let restOn = false, restTimer = 0, everLive = false, writeDone = 0;
@@ -261,10 +326,11 @@
     if (!restOn) return;
     try {
       const asked = Date.now();
-      const res = await Promise.all([getJson('senzori'), getJson('postavke').catch(() => undefined)]);
+      const res = await Promise.all([getJson('senzori'), getJson('postavke').catch(() => undefined), getJson('napajanje/trenutno').then(v => { S.powDenied = false; return v; }, e => { S.powDenied = denied(e); return undefined; }), getJson('greenhouse_config/energy').catch(() => undefined)]);
       if (!restOn) return;
       everLive = true;
-      gotSensors(res[0], 'rest');
+      rawSen = res[0]; if (res[2] !== undefined) rawPow = res[2]; if (res[3] !== undefined) gotEnergyCfg(res[3]);
+      gotSensors(merged(), 'rest');
       /* Odgovor koji je krenuo prije zadnjeg upisa prekidača je zastario i ne smije ga poništiti. */
       if (res[1] !== undefined && asked >= writeDone) gotSettings(res[1]);
       restTimer = setTimeout(poll, 3000);

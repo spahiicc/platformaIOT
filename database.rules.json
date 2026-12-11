@@ -6,6 +6,10 @@
       ".read": "auth != null",
       ".write": "auth != null"
     },
+    "napajanje": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
     "postavke": {
       ".read": "auth != null",
       ".write": "auth != null"
