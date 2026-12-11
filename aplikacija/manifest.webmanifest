@@ -1,7 +1,7 @@
 {
   "name": "ASD Garden",
   "short_name": "ASD Garden",
-  "description": "Pametni plastenik: senzori, energija, AI asistent i obavijesti.",
+  "description": "Pametni plastenik: senzori, 3D obilazak, rezervoar, energija, AI asistent i obavijesti.",
   "lang": "bs",
   "start_url": "./",
   "scope": "./",
